@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   App as AntdApp,
   Table,
@@ -53,7 +53,7 @@ export default function AdminAgentsPage() {
     ensureAuthedOrRedirect();
   }, []);
 
-  const fetchList = async () => {
+  const fetchList = useCallback(async () => {
     try {
       setLoading(true);
       const { data } = await api.get("/admin/agents", {
@@ -61,16 +61,17 @@ export default function AdminAgentsPage() {
       });
       setRows(data.items);
       setTotal(data.total);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail ?? "加载失败");
+    } catch (e: unknown) {
+      const error = e as { response?: { data?: { detail?: string } } };
+      message.error(error?.response?.data?.detail ?? "加载失败");
     } finally {
       setLoading(false);
     }
-  };
+  }, [keyword, page, pageSize, message]);
 
   useEffect(() => {
     fetchList();
-  }, [page, pageSize]);
+  }, [fetchList]);
 
   const onSearch = () => {
     setPage(1);
@@ -78,13 +79,13 @@ export default function AdminAgentsPage() {
   };
 
   const columns = [
-    { title: "代理ID", dataIndex: "id", width: 80, responsive: ["sm"] as any },
-    { title: "用户ID", dataIndex: "user_id", width: 100, responsive: ["md"] as any },
+    { title: "代理ID", dataIndex: "id", width: 80 },
+    { title: "用户ID", dataIndex: "user_id", width: 100 },
     {
       title: "昵称",
       dataIndex: "user_name",
       width: 180,
-      ellipsis: { showTitle: false } as any,
+      ellipsis: { showTitle: false },
       render: (text: string) => (
         <Tooltip title={text || "-"}>
           <Typography.Text ellipsis style={{ maxWidth: 160 }}>{text || "-"}</Typography.Text>
@@ -92,15 +93,15 @@ export default function AdminAgentsPage() {
       ),
     },
     { title: "剩余次数", dataIndex: "remaining_credits", width: 110 },
-    { title: "未使用码", dataIndex: "unused_codes", width: 110, responsive: ["sm"] as any },
-    { title: "已使用码", dataIndex: "used_codes", width: 110, responsive: ["md"] as any },
-    { title: "总计", dataIndex: "total_codes", width: 100, responsive: ["lg"] as any },
+    { title: "未使用码", dataIndex: "unused_codes", width: 110 },
+    { title: "已使用码", dataIndex: "used_codes", width: 110 },
+    { title: "总计", dataIndex: "total_codes", width: 100 },
     {
       title: "操作",
       key: "action",
       fixed: "right" as const,
       width: 320,
-      render: (_: any, record: AgentRow) => (
+      render: (_: unknown, record: AgentRow) => (
         <Space>
           <Button
             size="small"
@@ -137,7 +138,7 @@ export default function AdminAgentsPage() {
           rowKey="id"
           loading={loading}
           dataSource={rows}
-          columns={columns as any}
+          columns={columns}
           scroll={{ x: 900 }}
           tableLayout="fixed"
           pagination={{
@@ -189,9 +190,10 @@ export default function AdminAgentsPage() {
             setGrantOpen(false);
             message.success("分配成功");
             fetchList();
-          } catch (e: any) {
-            if (e?.errorFields) return; // 校验错误
-            message.error(e?.response?.data?.detail ?? "分配失败");
+          } catch (e: unknown) {
+            if (e && typeof e === 'object' && 'errorFields' in e) return; // 校验错误
+            const error = e as { response?: { data?: { detail?: string } } };
+            message.error(error?.response?.data?.detail ?? "分配失败");
           }
         }}
       >
@@ -218,9 +220,10 @@ export default function AdminAgentsPage() {
             setLoginOpen(false);
             message.success("已保存");
             fetchList();
-          } catch (e: any) {
-            if (e?.errorFields) return;
-            message.error(e?.response?.data?.detail ?? "保存失败");
+          } catch (e: unknown) {
+            if (e && typeof e === 'object' && 'errorFields' in e) return;
+            const error = e as { response?: { data?: { detail?: string } } };
+            message.error(error?.response?.data?.detail ?? "保存失败");
           }
         }}
       >
@@ -245,9 +248,10 @@ export default function AdminAgentsPage() {
             setCreateOpen(false);
             message.success("创建成功");
             fetchList();
-          } catch (e: any) {
-            if (e?.errorFields) return;
-            message.error(e?.response?.data?.detail ?? "创建失败");
+          } catch (e: unknown) {
+            if (e && typeof e === 'object' && 'errorFields' in e) return;
+            const error = e as { response?: { data?: { detail?: string } } };
+            message.error(error?.response?.data?.detail ?? "创建失败");
           }
         }}
       >

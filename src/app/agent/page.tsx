@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import {
   App as AntdApp,
   Card,
@@ -8,14 +8,11 @@ import {
   Statistic,
   Space,
   Tabs,
-  Table,
   Button,
   Modal,
   Form,
   InputNumber,
   List,
-  Descriptions,
-  Grid,
   Tag,
   Input,
   Select,
@@ -24,7 +21,6 @@ import { api } from "@/lib/api";
 import { ensureAuthedOrRedirect } from "@/lib/auth";
 import { exportUnusedCardsAsExcel } from "@/lib/export";
 
-const { useBreakpoint } = Grid;
 
 type Dashboard = {
   remaining_credits: number;
@@ -53,7 +49,6 @@ export default function AgentPage() {
   const [loading, setLoading] = useState(false);
   const [genOpen, setGenOpen] = useState(false);
   const [form] = Form.useForm();
-  const screens = useBreakpoint();
   const [exportOpen, setExportOpen] = useState(false);
   const [exportCredits, setExportCredits] = useState<number | undefined>(undefined);
   const [searchCode, setSearchCode] = useState("");
@@ -62,31 +57,33 @@ export default function AgentPage() {
     ensureAuthedOrRedirect();
   }, []);
 
-  const fetchDash = async () => {
+  const fetchDash = useCallback(async () => {
     try {
       const { data } = await api.get("/agents/dashboard");
       setDash(data);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail ?? "加载失败");
+    } catch (e: unknown) {
+      const error = e as { response?: { data?: { detail?: string } } };
+      message.error(error?.response?.data?.detail ?? "加载失败");
     }
-  };
+  }, [message]);
 
-  const fetchCodes = async () => {
+  const fetchCodes = useCallback(async () => {
     try {
       setLoading(true);
       const { data } = await api.get("/agents/activation-codes");
       setCodes(data);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail ?? "加载失败");
+    } catch (e: unknown) {
+      const error = e as { response?: { data?: { detail?: string } } };
+      message.error(error?.response?.data?.detail ?? "加载失败");
     } finally {
       setLoading(false);
     }
-  };
+  }, [message]);
 
   useEffect(() => {
     fetchDash();
     fetchCodes();
-  }, []);
+  }, [fetchDash, fetchCodes]);
 
   const unusedCodes = useMemo(() => codes.filter((c) => !c.is_used), [codes]);
   const usedCodes = useMemo(() => codes.filter((c) => c.is_used), [codes]);
@@ -96,8 +93,7 @@ export default function AgentPage() {
     return usedCodes.filter((c) => c.code.includes(q));
   }, [usedCodes, searchCode]);
 
-  const desktop = screens.md;
-
+  
   return (
     <div style={{ padding: 12 }}>
       <Row gutter={[12, 12]}>
@@ -215,9 +211,10 @@ export default function AgentPage() {
             message.success("生成成功");
             fetchDash();
             fetchCodes();
-          } catch (e: any) {
-            if (e?.errorFields) return;
-            message.error(e?.response?.data?.detail ?? "生成失败");
+          } catch (e: unknown) {
+            if (e && typeof e === 'object' && 'errorFields' in e) return;
+            const error = e as { response?: { data?: { detail?: string } } };
+            message.error(error?.response?.data?.detail ?? "生成失败");
           }
         }}
       >
@@ -237,7 +234,7 @@ export default function AgentPage() {
         open={exportOpen}
         onCancel={() => setExportOpen(false)}
         onOk={() => {
-          exportUnusedCardsAsExcel(codes as any, exportCredits);
+          exportUnusedCardsAsExcel(codes, exportCredits);
           setExportOpen(false);
         }}
       >
@@ -246,7 +243,7 @@ export default function AgentPage() {
             style={{ width: "100%" }}
             placeholder="选择要导出的次数"
             allowClear
-            value={exportCredits as any}
+            value={exportCredits}
             onChange={(v) => setExportCredits(v)}
             options={[...new Set(unusedCodes.map((c) => c.credits_amount))]
               .filter((v) => typeof v === "number")

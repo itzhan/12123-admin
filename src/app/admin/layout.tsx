@@ -50,7 +50,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div style={{ height: 56, display: "flex", alignItems: "center", padding: "0 16px", fontWeight: 600 }}>
             12123 交管后台
           </div>
-          <Menu mode="inline" items={items as any} selectedKeys={selectedKeys} onClick={onMenuClick} />
+          <Menu mode="inline" items={items} selectedKeys={selectedKeys} onClick={onMenuClick} />
         </Sider>
       ) : (
         <>
@@ -68,7 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Button icon={<MenuOutlined />} onClick={() => setOpen(true)} />
           </Header>
           <Drawer title="导航" placement="left" open={open} onClose={() => setOpen(false)} bodyStyle={{ padding: 0 }}>
-            <Menu mode="inline" items={items as any} selectedKeys={selectedKeys} onClick={onMenuClick} />
+            <Menu mode="inline" items={items} selectedKeys={selectedKeys} onClick={onMenuClick} />
           </Drawer>
         </>
       )}

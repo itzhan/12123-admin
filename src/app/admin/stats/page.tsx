@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { App as AntdApp, DatePicker, Table, Space, Statistic, Card, Row, Col } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import { api } from "@/lib/api";
@@ -24,21 +24,22 @@ export default function AdminStatsPage() {
     ensureAuthedOrRedirect();
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const m = month.format("YYYY-MM");
       const { data } = await api.get("/admin/stats/agents/overview", { params: { month: m } });
       setItems(data.items);
       setTotalUsedThisMonth(data.total_used_this_month);
       setTotalAgents(data.total_agents);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail ?? "加载失败");
+    } catch (e: unknown) {
+      const error = e as { response?: { data?: { detail?: string } } };
+      message.error(error?.response?.data?.detail ?? "加载失败");
     }
-  };
+  }, [month, message]);
 
   useEffect(() => {
     fetchData();
-  }, [month]);
+  }, [fetchData]);
 
   return (
     <div style={{ padding: 16 }}>
@@ -66,7 +67,7 @@ export default function AdminStatsPage() {
           { title: "本月销售", dataIndex: "used_codes_this_month", width: 140 },
           { title: "累计销售", dataIndex: "total_used_codes", width: 140 },
           { title: "库存(未使用)", dataIndex: "unused_codes", width: 160 },
-        ] as any}
+        ]}
         pagination={false}
         scroll={{ x: 900 }}
       />

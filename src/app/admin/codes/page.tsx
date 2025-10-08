@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { App as AntdApp, Table, Space, Select, Segmented, Button, Grid, List, Tag, Typography } from "antd";
 import { api } from "@/lib/api";
 import { ensureAuthedOrRedirect } from "@/lib/auth";
@@ -41,8 +41,9 @@ export default function AdminCodesPage() {
             await api.delete(`/admin/activation-codes/${r.id}`);
             message.success("已删除");
             fetchList();
-          } catch (e: any) {
-            message.error(e?.response?.data?.detail ?? "删除失败");
+          } catch (e: unknown) {
+            const error = e as { response?: { data?: { detail?: string } } };
+            message.error(error?.response?.data?.detail ?? "删除失败");
           }
         },
       });
@@ -59,22 +60,23 @@ export default function AdminCodesPage() {
     ensureAuthedOrRedirect();
   }, []);
 
-  const fetchList = async () => {
+  const fetchList = useCallback(async () => {
     try {
-      const params: any = { page, page_size: pageSize };
+      const params: Record<string, unknown> = { page, page_size: pageSize };
       if (agentId !== undefined) params.agent_id = agentId;
       if (isUsed !== "all") params.is_used = isUsed === "used";
       const { data } = await api.get("/admin/activation-codes", { params });
       setRows(data.items);
       setTotal(data.total);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail ?? "加载失败");
+    } catch (e: unknown) {
+      const error = e as { response?: { data?: { detail?: string } } };
+      message.error(error?.response?.data?.detail ?? "加载失败");
     }
-  };
+  }, [page, pageSize, agentId, isUsed, message]);
 
   useEffect(() => {
     fetchList();
-  }, [page, pageSize, agentId, isUsed]);
+  }, [fetchList]);
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 80 },
@@ -88,7 +90,7 @@ export default function AdminCodesPage() {
       title: "操作",
       key: "action",
       width: 140,
-      render: (_: any, r: CodeRow) => (
+      render: (_: unknown, r: CodeRow) => (
         <Space>
           {!r.is_used && (
             <Button
@@ -102,8 +104,9 @@ export default function AdminCodesPage() {
                       await api.delete(`/admin/activation-codes/${r.id}`);
                       message.success("已删除");
                       fetchList();
-                    } catch (e: any) {
-                      message.error(e?.response?.data?.detail ?? "删除失败");
+                    } catch (e: unknown) {
+                      const error = e as { response?: { data?: { detail?: string } } };
+                      message.error(error?.response?.data?.detail ?? "删除失败");
                     }
                   },
                 });
@@ -136,7 +139,7 @@ export default function AdminCodesPage() {
         />
         <Segmented
           value={isUsed}
-          onChange={(v) => setIsUsed(v as any)}
+          onChange={(v) => setIsUsed(v as "unused" | "used" | "all")}
           options={[
             { label: "全部", value: "all" },
             { label: "未使用", value: "unused" },
@@ -148,7 +151,7 @@ export default function AdminCodesPage() {
         <Table
           rowKey="id"
           dataSource={rows}
-          columns={columns as any}
+          columns={columns}
           pagination={{
             total,
             current: page,

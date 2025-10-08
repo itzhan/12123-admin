@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   App as AntdApp,
   Table,
@@ -46,7 +46,7 @@ export default function AdminUsersPage() {
     ensureAuthedOrRedirect();
   }, []);
 
-  const fetchList = async () => {
+  const fetchList = useCallback(async () => {
     try {
       setLoading(true);
       const { data } = await api.get("/admin/users", {
@@ -54,16 +54,17 @@ export default function AdminUsersPage() {
       });
       setRows(data.items);
       setTotal(data.total);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail ?? "加载失败");
+    } catch (e: unknown) {
+      const error = e as { response?: { data?: { detail?: string } } };
+      message.error(error?.response?.data?.detail ?? "加载失败");
     } finally {
       setLoading(false);
     }
-  };
+  }, [keyword, page, pageSize, message]);
 
   useEffect(() => {
     fetchList();
-  }, [page, pageSize]);
+  }, [fetchList]);
 
   const onSearch = () => {
     setPage(1);
@@ -79,7 +80,7 @@ export default function AdminUsersPage() {
       title: "操作",
       fixed: "right" as const,
       width: 200,
-      render: (_: any, record: UserRow) => (
+      render: (_: unknown, record: UserRow) => (
         <Space>
           <Button
             size="small"
@@ -112,7 +113,7 @@ export default function AdminUsersPage() {
           rowKey="id"
           loading={loading}
           dataSource={rows}
-          columns={columns as any}
+          columns={columns}
           scroll={{ x: 900 }}
           tableLayout="fixed"
           pagination={{
@@ -162,9 +163,10 @@ export default function AdminUsersPage() {
             setEditOpen(false);
             message.success("保存成功");
             fetchList();
-          } catch (e: any) {
-            if (e?.errorFields) return;
-            message.error(e?.response?.data?.detail ?? "保存失败");
+          } catch (e: unknown) {
+            if (e && typeof e === 'object' && 'errorFields' in e) return;
+            const error = e as { response?: { data?: { detail?: string } } };
+            message.error(error?.response?.data?.detail ?? "保存失败");
           }
         }}
       >

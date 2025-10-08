@@ -4,23 +4,25 @@ import { api, setToken } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
 import { useState } from "react";
+import { LoginForm, LoginResponse } from "@/types";
 
 export default function Home() {
   const router = useRouter();
   const { message } = AntdApp.useApp();
   const [loading, setLoading] = useState(false);
-  const onFinish = async (values: any) => {
+  const onFinish = async (values: LoginForm) => {
     try {
       setLoading(true);
-      const { data } = await api.post("/auth/login", values);
+      const { data } = await api.post<LoginResponse>("/auth/login", values);
       setToken(data.access_token);
-      const roleRes = await api.get("/auth/me/role");
+      const roleRes = await api.get<{ role: string }>("/auth/me/role");
       const role = roleRes.data?.role;
       message.success("登录成功");
       if (role === "admin") router.replace("/admin");
       else router.replace("/agent");
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail ?? "登录失败");
+    } catch (e: unknown) {
+      const error = e as { response?: { data?: { detail?: string } } };
+      message.error(error?.response?.data?.detail ?? "登录失败");
     } finally {
       setLoading(false);
     }
