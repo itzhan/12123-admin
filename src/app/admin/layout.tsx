@@ -1,13 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { Layout, Menu, Grid, Button, Drawer, Typography } from "antd";
-import {
-  TeamOutlined,
-  UserOutlined,
-  KeyOutlined,
-  BarChartOutlined,
-  MenuOutlined,
-} from "@ant-design/icons";
+import { TeamOutlined, UserOutlined, KeyOutlined, BarChartOutlined, MenuOutlined, BookOutlined } from "@ant-design/icons";
 import { usePathname, useRouter } from "next/navigation";
 
 const { Header, Sider, Content } = Layout;
@@ -25,6 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       { key: "/admin/agents", icon: <TeamOutlined />, label: "代理管理" },
       { key: "/admin/users", icon: <UserOutlined />, label: "用户管理" },
       { key: "/admin/codes", icon: <KeyOutlined />, label: "激活码检索" },
+      { key: "/admin/exam-questions", icon: <BookOutlined />, label: "题库管理" },
       { key: "/admin/stats", icon: <BarChartOutlined />, label: "统计看板" },
     ],
     []
@@ -67,7 +62,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Typography.Text strong>12123 交管后台</Typography.Text>
             <Button icon={<MenuOutlined />} onClick={() => setOpen(true)} />
           </Header>
-          <Drawer title="导航" placement="left" open={open} onClose={() => setOpen(false)} bodyStyle={{ padding: 0 }}>
+          <Drawer
+            title="导航"
+            placement="left"
+            open={open}
+            onClose={() => setOpen(false)}
+            styles={{ body: { padding: 0 } }}
+          >
             <Menu mode="inline" items={items} selectedKeys={selectedKeys} onClick={onMenuClick} />
           </Drawer>
         </>
